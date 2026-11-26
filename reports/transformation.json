@@ -2,12 +2,12 @@
   "target": "cnt - cnt_lag_1",
   "model": "hgb",
   "valid": {
-    "r2": 0.6166,
-    "mae": 823.1
+    "r2": 0.6057,
+    "mae": 843.7
   },
   "test": {
-    "r2": 0.5687,
-    "mae": 881.5
+    "r2": 0.5663,
+    "mae": 895.9
   },
-  "selection_note": "Validation inspected first; no model or hyperparameter tuning after test."
+  "selection_note": "Fixed daily-change target and hyperparameters; validation computed before test. This run is a reproducibility evaluation, not evidence of a first or only test evaluation."
 }
