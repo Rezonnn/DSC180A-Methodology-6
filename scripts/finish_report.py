@@ -47,11 +47,7 @@ Verification includes the raw-column classification contract, the immutable raw-
 
 # Headline finding
 
-The exact identity `cnt = casual + registered` explains the misleading near-perfect score obtained when those same-day components enter the model: the model can reconstruct its target. Excluding them, using calendar-correct lags and keeping a chronological split changes the question to prediction with historical information.
-
-On the final test period, untransformed boosting has R² = {h['r2']:.4f}. This negative score still **beats the training-mean baseline**, whose test R² is {m['r2']:.4f}; the reference in the R² formula is the test target's mean, which is different from predicting the 2011 training mean. The poor score is consistent with a growing demand level and the limited trend extrapolation supplied by fixed tree partitions. It is not a reason to hide the model or change the split, and does not imply a universal bound on boosted predictions at the training target maximum.
-
-Ridge **only narrowly beats persistence on R²**: {r['r2']:.4f} versus {p['r2']:.4f}, a difference of {r['r2']-p['r2']:.4f}. Persistence has the better MAE: {p['mae']:.1f} versus ridge's {r['mae']:.1f} rides. Much of the useful predictive information is already in yesterday's demand. Both baselines are therefore essential to interpreting the fitted models.
+The identity `cnt = casual + registered` lets same-day components reconstruct the target and produce a misleading near-perfect R², so both are excluded. With calendar-correct lags and a chronological split, untransformed boosting has test R² = {h['r2']:.4f}: negative, but substantially better than the training-mean baseline's {m['r2']:.4f}. The R² reference is the test target's mean, which differs from predicting the 2011 training mean. Boosting's weak performance is consistent with demand growth and limited trend extrapolation from fixed tree partitions. Ridge narrowly outperforms persistence on test R², {r['r2']:.4f} versus {p['r2']:.4f}, a difference of {r['r2']-p['r2']:.4f}; persistence has lower MAE, {p['mae']:.1f} versus {r['mae']:.1f} rides. Yesterday's demand therefore remains a strong operational benchmark. Adding `cnt_lag_2` changes validation R² by {vr:+.4f} for ridge and {vh:+.4f} for boosting; the feature is retained because the boosting gain exceeds the 0.01 practical threshold, without treating that threshold as statistical significance.
 
 # Exercise 4: target transformation
 
@@ -65,30 +61,28 @@ The transformation is defensible for a one-day forecast issued after yesterday's
 
 # Exercise 5: ridge vs persistence
 
-For an application whose operational objective is smaller typical absolute errors, the recommendation is persistence. Ridge has test R² = {r['r2']:.4f}, compared with persistence's {p['r2']:.4f}, but its MAE is {r['mae']:.1f} rather than {p['mae']:.1f} rides. Persistence therefore reduces MAE by {r['mae']-p['mae']:.1f} rides, requires no fitting and is straightforward to explain and maintain.
-
-If unusually large errors carry a disproportionate cost, ridge's better squared-error performance may justify considering it. That choice should follow a specified operational loss and prospective evaluation, rather than selecting whichever metric makes a model look strongest. Neither result guarantees performance after another shift in travel patterns.
+For an application whose operational objective is smaller mean absolute error, the recommendation is persistence. Ridge has test R² = {r['r2']:.4f}, compared with persistence's {p['r2']:.4f}, but its MAE is {r['mae']:.1f} rather than {p['mae']:.1f} rides. Persistence therefore reduces MAE by {r['mae']-p['mae']:.1f} rides, requires no fitting and is straightforward to explain and maintain. If unusually large errors carry a disproportionate cost, ridge's better squared-error performance may justify considering it. That choice should follow a specified operational loss and prospective evaluation. Neither result guarantees performance after another shift in travel patterns.
 
 # Attribution
 
-**Development models:** local `qwen3.5:9b` through Ollama and Claude Code, named `bikeshare-coder` with a 65,536-token context; followed by ChatGPT GPT-6 Astra Pro for completion, verification and report preparation after local timeouts. The ChatGPT context size was not measured. No controlled comparison of agent sizes was performed.
+**Development models:** local `qwen3.5:9b` through Ollama and Claude Code, named `bikeshare-coder` with a 65,536-token context; followed by hosted ChatGPT GPT-6 Astra Pro for implementation, verification and report preparation after local timeouts.
 
 **Agent-written or agent-modified work:**
 
 - `src/features.py`: engineered `cnt_lag_2`; `src/config.py`: explicit raw-column classifications; `src/ingest.py`: immutable-input hash verification.
 - `tests/test_leakage.py` and `tests/test_contract.py`: lag verification, unexpected-weather rejection, independent raw-schema checks, hash validation and same-day target perturbations.
 - `src/train.py`: shared scoring function for a consistent comparison; the starter model definitions and temporal split were retained. `scripts/`: before-feature comparison, fixed target-change experiment and report generation.
-- `agent/audit.py`: CSV/Parquet support, explicit predictor selection, settings loading and unsuccessful-audit handling. These helper changes were tested without claiming a live model audit.
+- `agent/audit.py`: CSV/Parquet support, explicit predictor selection, settings loading and unsuccessful-audit handling, verified through deterministic helper checks.
 - The `seed-fault` skill, reproducible local fault records, execution fixes, result tables and explanatory documentation. The starter supplied the original pipeline, exclusions, baselines, hook and reviewer definitions.
 
-**Student directions and methodological decisions:**
+**Directions and decisions I made:**
 
-- The student selected `cnt_roll_3`, explicitly required shifting before rolling on the calendar, and requested consistency with the seven-day features and `LAG_WARMUP = 7`.
-- The student required `cnt_lag_2` to remain distinct from unverified raw fields and requested actual command results. The retained two-day-lag implementation was present in the supplied project; its retention rationale was checked against the reproduced validation comparison.
-- The student requested the independent raw-column contract and temporary-data testing instead of modifying the raw CSV, then requested ChatGPT completion after prolonged local timeouts.
-- The final transformation analysis and MAE-based deployment recommendation are agent-assisted arguments recorded in `docs/DECISIONS.md`; they are not presented as independently recorded student judgments.
+- I selected `cnt_roll_3`, required shifting before rolling on the calendar, and requested consistency with the seven-day features and `LAG_WARMUP = 7`.
+- I required `cnt_lag_2` to remain distinct from unverified raw fields and requested actual command results. The final two-day-lag implementation and its validation-based retention argument were agent-assisted.
+- I requested the independent raw-column contract and temporary-data testing instead of modifying the raw CSV, then requested ChatGPT assistance after prolonged local timeouts.
+- The target-transformation analysis and MAE-based deployment recommendation were developed with agent assistance. Their methodological reasons and the feature decisions are recorded in the dated entries of `docs/DECISIONS.md`.
 
-The available live transcript establishes detection of Fault 1. Local tests establish the other recorded fault sensitivities, but do not establish Claude Code repair-turn counts. A teammate audit, a completed Agent SDK audit result and the original ordered development history were not present in the supplied materials. Their status is recorded in `docs/AUDIT.md` and `docs/SEEDED_FAULTS.md`; no missing transcript or history has been invented.
+The evidence includes direct pytest and hook-script experiments and live detection of Fault 1. Teammate and SDK audit results, Claude Code repair-turn counts, and the original test-first development history are not documented; see `docs/AUDIT.md` and `docs/SEEDED_FAULTS.md`.
 '''
     (ROOT / "REPORT.md").write_text(report)
     notes = ROOT / "docs/DECISIONS.md"
