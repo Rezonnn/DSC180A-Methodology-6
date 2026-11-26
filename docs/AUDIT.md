@@ -2,13 +2,13 @@
 
 ## Teammate audit
 
-No teammate repository URL or verbatim leakage-auditor response was present in the supplied material. A teammate audit and an independent student verdict are therefore not documented. The self-review below does not replace this requirement.
+No teammate repository, auditor transcript, or independent student verdict is recorded for this submission.
 
 ## Own-repository Agent SDK audit
 
-No completed model-auditor result is available, and no successful `reports/audit.jsonl` has been fabricated. The configured model endpoint is the student's local Ollama service. The code and deterministic helper checks can run in the verification environment, but that environment has no running `bikeshare-coder` service.
+The auditor implementation and deterministic helper checks were verified. A completed live Agent SDK result is unavailable; the verification environment did not provide the configured `bikeshare-coder` endpoint.
 
-The auditor now reads CSV or Parquet, checks explicitly selected model predictors instead of every numeric storage column, loads the project settings and validates the required report fields. It creates the output directory and exits unsuccessfully on a failed or malformed audit. Helper checks cover correct input, direct and arithmetic target leakage, parsing, output paths and failed-run behavior; they do not establish a live Agent SDK review.
+The auditor reads CSV or Parquet, checks explicitly selected model predictors, loads the project settings and validates the required report fields. It creates the output directory and exits unsuccessfully on a failed or malformed audit. Helper checks cover correct input, direct and arithmetic target leakage, parsing, output paths and failed-run behavior.
 
 The documented live command remains:
 
@@ -22,11 +22,11 @@ The final review found a broken experiment entry point and a comparison mixing d
 
 The original forbidden-name gate did not detect a generated alias of today's target. An independent test now changes today's count and each constituent in memory, requiring all selected same-day predictors to stay unchanged. A deliberately introduced target alias causes this check to fail.
 
-The three specified source faults were reproduced with failing tests and direct hook stderr, then restored. The supplied Claude Code transcript separately establishes live detection of the forbidden `casual` feature. It does not establish its repair, complete raw hook stderr or a repair-turn count. The complete evidence and limitations are recorded in SEEDED_FAULTS.md.
+The three specified source faults produced failing tests and direct hook stderr, then were restored. A Bash copy in a disposable project also demonstrated the fourth fault: the Edit/Write matcher excluded it, while make data rejected the changed raw-file hash. The supplied Claude Code excerpt separately records live detection of the forbidden `casual` feature; repair turns are unrecorded. Exact procedures and outputs appear in SEEDED_FAULTS.md.
 
 ## Development history
 
-The supplied project ZIP contained no Git metadata. The verification checkout records an import of that working tree and the subsequent work performed here. It is not the original starter-first development history and does not establish that the feature test was originally written before its implementation.
+The Git history begins with an import of the supplied working tree and records subsequent verification work. The original starter-first and test-first development sequence is not recorded in that history.
 
 ## Reproducibility verification
 

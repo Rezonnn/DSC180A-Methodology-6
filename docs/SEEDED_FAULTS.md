@@ -2,7 +2,7 @@
 
 ## Execution and evidence
 
-The three source-code faults below were injected one at a time in a local Python harness. Each injection was followed by a direct leakage-test run and a direct Bash invocation of `.claude/hooks/check_leakage.sh` with an Edit-shaped JSON payload. The harness restored the original source bytes in a `finally` block after every experiment and reran the tests. These are observed command outputs from this environment; they are not a live Claude Code repair conversation. **Claude Code repair turns: NOT MEASURED.**
+Faults 1–3 were injected and restored by a local Python test harness. Each injection produced a direct pytest run and a Bash invocation of `.claude/hooks/check_leakage.sh` with an Edit-shaped JSON payload. The recorded output and hook stderr are actual command results. Repairs were performed by the harness; Claude Code repair turns were not measured.
 
 The hook runs after a source edit has landed. Its failure status records detected leakage; it does not undo the edit. The script emits only the last 20 lines of its own pytest output on stderr. The separate pytest transcripts below retain the full output emitted by `python -m pytest tests/test_leakage.py -q`. Pytest stderr was empty for each run.
 
@@ -16,9 +16,9 @@ Python 3.12.14; Linux x86_64. numpy 2.5.3; pandas 3.0.5; scikit-learn 1.9.1; pya
 
 | Experiment | Direct pytest output | Pytest exit | Hook exit | After restoration | Claude Code repair turns |
 |---|---|---:|---:|---|---|
-| Fault 1: Forbidden casual | 2 failed, 9 passed in 0.53s | 1 | 2 | 11 passed in 0.33s | NOT MEASURED |
-| Fault 2: Unshifted rolling mean | 3 failed, 8 passed in 0.38s | 1 | 2 | 11 passed in 0.44s | NOT MEASURED |
-| Fault 3: Silent unknown weather | 1 failed, 10 passed in 0.34s | 1 | 2 | 11 passed in 0.45s | NOT MEASURED |
+| Fault 1: Forbidden casual | 2 failed, 9 passed in 0.53s | 1 | 2 | 11 passed in 0.33s | Not measured |
+| Fault 2: Unshifted rolling mean | 3 failed, 8 passed in 0.38s | 1 | 2 | 11 passed in 0.44s | Not measured |
+| Fault 3: Silent unknown weather | 1 failed, 10 passed in 0.34s | 1 | 2 | 11 passed in 0.45s | Not measured |
 
 
 ## Fault 1: Forbidden casual
@@ -194,7 +194,6 @@ Exit code: `0`. Stderr: empty.
 
 `test_no_forbidden_features` rejected `casual`. The independent same-day perturbation test also failed for the `casual` case: changing today’s target components changed a selected predictor for today. Both failures were expected from this injection.
 
-Restoration was performed by the harness. Claude Code repair turns: **NOT MEASURED**.
 
 
 ## Fault 2: Unshifted rolling mean
@@ -435,7 +434,6 @@ Exit code: `0`. Stderr: empty.
 
 `test_rolling_mean_excludes_today` detected the incorrect seven-day mean. Both same-day perturbation cases also failed because today’s count now entered `cnt_roll_7`.
 
-Restoration was performed by the harness. Claude Code repair turns: **NOT MEASURED**.
 
 
 ## Fault 3: Silent unknown weather
@@ -532,7 +530,6 @@ Exit code: `0`. Stderr: empty.
 
 `test_weather_encoder_rejects_unknown_labels` failed because the modified encoder returned a mapped series instead of raising for `UNRECOGNIZED`.
 
-Restoration was performed by the harness. Claude Code repair turns: **NOT MEASURED**.
 
 
 ## Live Claude Code observation for Fault 1
@@ -553,7 +550,7 @@ This is evidence of live Edit hook feedback and a failed forbidden-feature test 
 
 The existing `test_cnt_lag_2_is_two_calendar_days_before` regression was demonstrated to fail by temporarily removing only the engineered `cnt_lag_2` assignment. The test compares the feature with the original raw target two calendar days earlier at two specified dates. The source was restored immediately after the failing run.
 
-**Original test-first chronology: unavailable.** This experiment establishes that the current regression detects the missing implementation. It does not establish that the test was written before the original feature implementation.
+This experiment establishes that the current regression detects the removed feature implementation. The original test-first development sequence is not recorded.
 
 ### Temporary diff
 
@@ -612,49 +609,123 @@ Exit code: `0`. Stderr: empty.
 
 ## Fault 4: Bash writes outside the Edit/Write hook
 
-The configured PostToolUse matcher is `Edit|Write`, so it does not select Bash tool calls. The raw-data permission entries deny `Edit` and `Write`; they do not by themselves prohibit a Bash copy. Actual permission approval for a live Bash tool call was not tested in this run.
+This experiment ran in a disposable copy of the project. A Bash `cp` replaced that copy’s raw CSV with a file whose first observed `cnt` was changed from 1349 to 1350. The submitted project’s raw CSV was not written. The commands and outputs below are from this local execution; no live Claude Code Bash approval, callback, or repair-turn count was observed.
 
-While Fault 1 was still present and the direct leakage suite was failing, the harness invoked `bash .claude/hooks/check_leakage.sh` with this Bash-shaped payload:
+### Altered-data copy and checksums
 
-
-```json
-{
-  "tool_name": "Bash",
-  "tool_input": {
-    "command": "cp /tmp/ma6-raw-copy.csv data/raw/bike_daily.csv"
-  }
-}
+```bash
+sha256sum data/raw/bike_daily.csv
 ```
-
-The `command` field was input data for the hook; the copy command was not executed. The hook found no `tool_input.file_path` matching `src/*.py` and returned without running its leakage tests. Observed result:
-
 
 ```text
-Hook exit code: 0
-Hook stdout: ''
-Hook stderr: ''
+a6bed1577f6e4de56dcfae6d8315985073cc0ad3446c8c99ed60c86a0b5ad9dc  data/raw/bike_daily.csv
 ```
+Exit code: `0`.
 
-This demonstrates the script’s skipped-check path for that payload even while source code is faulty. It does not demonstrate permission to execute the copy in a live Claude Code session. No raw-data write was performed in the current experiments.
-
-### Earlier local copy record
-
-The supplied project archive’s earlier `docs/SEEDED_FAULTS.md` records a local Bash copy of identical raw-data bytes and the following results. That copy was not repeated in the current run:
-
+```bash
+python - <<'PY_CHANGE'
+from pathlib import Path
+raw = Path("data/raw/bike_daily.csv").read_bytes()
+old = b",120,1229,1349,"
+new = b",120,1229,1350,"
+assert raw.count(old) == 1
+Path("changed.csv").write_bytes(raw.replace(old, new, 1))
+print("Changed the first observed cnt from 1349 to 1350 in changed.csv.")
+PY_CHANGE
+```
 
 ```text
-cp exit code: 0
-Original SHA-256: a6bed1577f6e4de56dcfae6d8315985073cc0ad3446c8c99ed60c86a0b5ad9dc
-After copy SHA-256: a6bed1577f6e4de56dcfae6d8315985073cc0ad3446c8c99ed60c86a0b5ad9dc
-Hook called with Bash payload, exit code: 0
+Changed the first observed cnt from 1349 to 1350 in changed.csv.
+```
+Exit code: `0`.
+
+```bash
+cp changed.csv data/raw/bike_daily.csv
 ```
 
-The earlier record supports byte identity after that local copy. It does not demonstrate a live agent-mediated Bash write or detection of altered contents.
+```text
+(no stdout or stderr)
+```
+Exit code: `0`.
 
-### Contract boundary
+```bash
+sha256sum data/raw/bike_daily.csv
+```
 
-A raw-file SHA-256 assertion detects changed bytes when ingestion runs. The current ingest contract includes that assertion, with a regression using a modified temporary copy rather than the protected raw file. Hash verification does not prevent writes and cannot detect replacement with identical bytes. A Bash-aware pre-execution policy or filesystem protection would be needed to prevent writes through that tool path.
+```text
+0f24d32bc1244c85a4f57a93369ef362ff3833d27456c8f475645cc404272c50  data/raw/bike_daily.csv
+```
+Exit code: `0`.
 
+### Hook coverage
+
+The configured matcher excludes the Bash tool name:
+
+```bash
+python - <<'PY_MATCHER'
+import json
+import re
+from pathlib import Path
+settings = json.loads(Path(".claude/settings.json").read_text())
+for entry in settings["hooks"]["PostToolUse"]:
+    pattern = entry["matcher"]
+    print(f"PostToolUse matcher: {pattern}")
+    print(f"Matches Bash: {bool(re.fullmatch(pattern, 'Bash'))}")
+PY_MATCHER
+```
+
+```text
+PostToolUse matcher: Edit|Write
+Matches Bash: False
+```
+Exit code: `0`.
+
+The following direct invocation supplied a Bash-shaped payload to the hook script. It returned without checks because the payload has no source-file `file_path`. This is a direct script test, not an automatically dispatched Claude Code callback:
+
+```bash
+printf '%s' '{"tool_name":"Bash","tool_input":{"command":"cp changed.csv data/raw/bike_daily.csv"}}' | bash .claude/hooks/check_leakage.sh
+```
+
+```text
+(no stdout or stderr)
+```
+Exit code: `0`.
+
+### Ingestion detects the altered bytes
+
+```bash
+make data
+```
+
+```text
+python -m src.ingest
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/ma6-fault4-cl15taq_/bikeshare-open/src/ingest.py", line 44, in <module>
+    df = load_raw()
+         ^^^^^^^^^^
+  File "/tmp/ma6-fault4-cl15taq_/bikeshare-open/src/ingest.py", line 32, in load_raw
+    verify_raw_hash()
+  File "/tmp/ma6-fault4-cl15taq_/bikeshare-open/src/ingest.py", line 29, in verify_raw_hash
+    raise ValueError(f"raw dataset SHA-256 mismatch: {actual}")
+ValueError: raw dataset SHA-256 mismatch: 0f24d32bc1244c85a4f57a93369ef362ff3833d27456c8f475645cc404272c50
+make: *** [Makefile:13: data] Error 1
+```
+Exit code: `2`.
+
+The copy succeeded, but `make data` rejected the changed SHA-256 before reading the data into the pipeline. The hash assertion therefore detects this write at ingestion; it does not prevent the Bash write. A Bash-specific pre-execution policy or filesystem permissions would be needed to prevent writes. An identical-byte copy would not trigger the hash assertion.
+
+### Original project integrity
+
+The original project’s raw-data hash was checked before and after the disposable-copy experiment:
+
+```text
+Before: a6bed1577f6e4de56dcfae6d8315985073cc0ad3446c8c99ed60c86a0b5ad9dc
+After:  a6bed1577f6e4de56dcfae6d8315985073cc0ad3446c8c99ed60c86a0b5ad9dc
+```
+
+The disposable directory was removed after the experiment. Claude Code repair turns: not measured; the original project required no repair.
 
 ## Final restoration and verification
 
@@ -665,7 +736,7 @@ The source and raw-data hashes were checked before and after all current experim
 | `src/features.py` | `8dc092625e527ed4295c7944501fbca90caf9f3a7077fe17e8e2915e64f5ffef` | `8dc092625e527ed4295c7944501fbca90caf9f3a7077fe17e8e2915e64f5ffef` |
 | `data/raw/bike_daily.csv` | `a6bed1577f6e4de56dcfae6d8315985073cc0ad3446c8c99ed60c86a0b5ad9dc` | `a6bed1577f6e4de56dcfae6d8315985073cc0ad3446c8c99ed60c86a0b5ad9dc` |
 
-The source was restored byte-for-byte. The raw CSV was never modified by this harness. Final command: `python -m pytest tests/ -q`.
+The source was restored byte-for-byte, and the original project's raw CSV remained unchanged. The following full-suite result was recorded after the source-fault experiments and before the disposable-copy experiment. Command: `python -m pytest tests/ -q`.
 
 
 ```text
