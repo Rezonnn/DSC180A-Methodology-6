@@ -1,4 +1,10 @@
-.PHONY: all data features train test clean model check-model
+.PHONY: all data features train test comparison transform report clean model check-model
+
+# This small dataset does not benefit from nested BLAS/OpenMP parallelism.
+# Use the same thread configuration for the final and comparison runs.
+export OMP_NUM_THREADS := 1
+export OPENBLAS_NUM_THREADS := 1
+export MKL_NUM_THREADS := 1
 
 # --- The pipeline ----------------------------------------------------------
 all: data features train
@@ -14,6 +20,15 @@ train:
 
 test:
 	python -m pytest tests/ -q
+
+comparison:
+	python -m scripts.baseline_metrics
+
+transform:
+	python -m scripts.target_transform_experiment
+
+report:
+	python -m scripts.finish_report
 
 clean:
 	rm -f data/processed/*.parquet reports/metrics.json reports/*.png

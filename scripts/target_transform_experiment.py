@@ -1,7 +1,8 @@
-"""Validation-first target-change experiment; run after `make features`.
+"""Fixed target-change experiment; run after `make features`.
 
-Never tunes on test. Evaluates once after the chosen configuration is fixed.
-Run: python scripts/target_transform_experiment.py
+No parameters are selected by this script. Re-running reproduces the same
+fixed experiment; it does not establish that test data were viewed once.
+Run: python -m scripts.target_transform_experiment
 """
 import json
 from pathlib import Path
@@ -29,8 +30,8 @@ def main():
     test_pred=test['cnt_lag_1'].to_numpy()+model.predict(test[cols])
     test_score=score(test[TARGET],test_pred)
     result={"target":"cnt - cnt_lag_1", "model":"hgb", "valid":validation,"test":test_score,
-            "selection_note":"Validation inspected first; no model or hyperparameter tuning after test."}
-    out=Path('reports/transformation.json');out.parent.mkdir(exist_ok=True,parents=True)
+            "selection_note":"Fixed daily-change target and hyperparameters; validation computed before test. This run is a reproducibility evaluation, not evidence of a first or only test evaluation."}
+    out=Path(__file__).resolve().parents[1] / 'reports' / 'transformation.json';out.parent.mkdir(exist_ok=True,parents=True)
     out.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))
 if __name__ == '__main__': main()

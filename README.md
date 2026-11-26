@@ -6,7 +6,8 @@ Washington, DC, 2011-2012, with a leakage trap in the data.
 
 The agent is Claude Code driving an **open-weight model running on your own
 machine** through Ollama. No Anthropic account, subscription, or API key is
-needed. Nothing leaves your laptop.
+needed for that local endpoint. Additional ChatGPT-assisted development is
+identified in `REPORT.md`.
 
 ## Setup
 
@@ -22,7 +23,7 @@ needed. Nothing leaves your laptop.
     make model          # pulls the base model, builds `bikeshare-coder` with a 64k context
     make check-model    # confirms Claude Code can reach it and that tool calls work
     make all            # data -> features -> train, writes reports/metrics.json
-    make test           # 14 tests
+    make test           # includes feature, leakage and raw-data contracts
 
     # 4. Start the agent, from the repo root
     claude
@@ -30,6 +31,27 @@ needed. Nothing leaves your laptop.
 `.claude/settings.json` points Claude Code at `http://localhost:11434` and
 names the model, so `claude` works with no environment variables. Run
 `/status` inside Claude Code to confirm it says `bikeshare-coder`.
+
+### Reproduce the submitted numerical results
+
+The data pipeline and tests do not require Ollama or Claude Code. With the
+pinned requirements installed in an active virtual environment, run:
+
+```bash
+make all test comparison transform report
+```
+
+`make all` writes the final, untransformed results to `reports/metrics.json`.
+`make comparison` evaluates the original 14 features on the same rows and
+writes `docs/baseline_metrics.json`. `make transform` evaluates the fixed
+daily-change target separately; `make report` builds the five-section report
+from those measured files. The Makefile uses one BLAS/OpenMP thread to avoid
+oversubscribing this small dataset. No comparison changes model parameters
+or split dates. `finish_on_mac.sh` runs the same sequence.
+
+The required live auditing evidence is described in `docs/AUDIT.md` and
+`docs/SEEDED_FAULTS.md`. Code checks and direct hook-script experiments are
+distinguished there from actual model-auditor and Claude Code interaction.
 
 ### Which base model
 

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Run once on the student's Mac, from the repository root, with .venv active.
+# Reproduce the fixed experiments from the repository root, with .venv active.
 set -euo pipefail
 cd "$(dirname "$0")"
 make all
 make test
-python scripts/target_transform_experiment.py
-python scripts/finish_report.py
+make comparison
+make transform
+make report
 printf '\n--- Final files ---\n'
 ls -l REPORT.md reports/metrics.json reports/transformation.json
 printf '\n--- Original dataset hash ---\n'

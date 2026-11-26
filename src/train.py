@@ -18,7 +18,7 @@ Run: python -m src.train
 import json
 
 import pandas as pd
-from sklearn.base import BaseEstimator, RegressorMixin
+from sklearn.base import BaseEstimator, RegressorMixin, clone
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge
@@ -62,9 +62,9 @@ def temporal_split(df: pd.DataFrame):
     return train, valid, test
 
 
-def fit_and_score() -> dict:
-    df = pd.read_parquet(PROCESSED)
-    cols = feature_columns(df)
+def score_frame(df: pd.DataFrame, cols: list[str] | None = None) -> dict:
+    """Evaluate a fixed feature set on the unchanged chronological split."""
+    cols = feature_columns(df) if cols is None else cols
     train, valid, test = temporal_split(df)
 
     results = {
@@ -74,7 +74,8 @@ def fit_and_score() -> dict:
         "n_valid": len(valid),
         "n_test": len(test),
     }
-    for name, model in MODELS.items():
+    for name, prototype in MODELS.items():
+        model = clone(prototype)
         model.fit(train[cols], train[TARGET])
         results[name] = {
             split: {
@@ -84,6 +85,10 @@ def fit_and_score() -> dict:
             for split, part in [("valid", valid), ("test", test)]
         }
     return results
+
+
+def fit_and_score() -> dict:
+    return score_frame(pd.read_parquet(PROCESSED))
 
 
 if __name__ == "__main__":
